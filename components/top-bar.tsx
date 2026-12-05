@@ -8,7 +8,9 @@ import { iconButtonClass } from "@/components/kit/button";
 import { cx } from "@/components/kit/shared";
 
 // Same words as each page's big title, so the bar reads as that title shrinking.
-const TITLES: Record<string, string> = { "/": "Our home", "/calendar": "Calendar", "/todo": "To-do", "/shopping": "Shopping", "/chores": "Chores", "/habits": "Habits", "/doa": "Doa", "/settings": "Settings" };
+const TITLES: Record<string, string> = { "/": "Our home", "/calendar": "Calendar", "/todo": "To-do", "/shopping": "Shopping", "/chores": "Chores", "/habits": "Habits", "/doa": "Doa", "/settings": "Settings", "/money": "Money" };
+// Pages without a tab of their own get a back button in place of the tab bar's "you are here".
+const SUBPAGES = ["/settings", "/money"];
 
 /** Clear over the page's big title, then solid with a small title once that title scrolls away. Settings gear on every screen but Settings. */
 export function TopBar() {
@@ -32,12 +34,12 @@ export function TopBar() {
     >
       <div className="mx-auto grid h-[52px] max-w-md grid-cols-[1fr_auto_1fr] items-center pl-5 pr-[22px]">
         <div className="pointer-events-auto">
-          {path === "/settings" && (
+          {SUBPAGES.includes(path) && (
             <Link
               href="/"
               aria-label="Back"
               className={iconButtonClass}
-              // Back to whichever tab opened Settings; fall back to Today when Settings was the first page (fresh PWA launch).
+              // Back to whichever tab opened this page; fall back to Today when it was the first page (fresh PWA launch).
               onClick={(e) => {
                 if (history.length > 1) {
                   e.preventDefault();

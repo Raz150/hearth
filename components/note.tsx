@@ -41,9 +41,9 @@ export function StickyNote() {
               <Button variant="secondary" size="sm" onClick={() => setDraft(null)}>
                 Cancel
               </Button>
-              {/* An empty send would delete the current note: only allow that for your own, and say so. */}
-              <Button type="submit" size="sm" variant={mine && !draft.trim() ? "danger" : "primary"} disabled={!draft.trim() && !(mine && s.note)}>
-                {mine && !draft.trim() ? "Delete note" : "Send"}
+              {/* An empty send deletes the current note: say so. */}
+              <Button type="submit" size="sm" variant={s.note && !draft.trim() ? "danger" : "primary"} disabled={!draft.trim() && !s.note}>
+                {s.note && !draft.trim() ? "Delete note" : "Send"}
               </Button>
             </div>
           </div>
@@ -71,8 +71,10 @@ export function StickyNote() {
       onHeart={mine ? undefined : s.heartNote}
       hearted={s.noteHearted}
       heartLabel={`Send a heart back to ${by?.name ?? "them"}`}
-      action={mine ? "Edit" : "Reply"}
-      onAction={() => setDraft(mine ? s.note!.text : "")}
+      altAction={mine ? undefined : "Reply"}
+      onAltAction={() => setDraft("")}
+      action="Edit"
+      onAction={() => setDraft(s.note!.text)}
     />
   );
 }

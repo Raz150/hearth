@@ -38,6 +38,7 @@ Use the same colour for the same thing on every screen: tile, list header tint, 
 - Money → `--money` (yellow)
 - Plans and trips (calendar) → `--plans` (aqua). Work shifts wear the person's colour (`--person-h` / `--person-w`); deadlines are to-dos, so `--shopping`.
 - Note / "you are here" (active tab) → `--hero` (peach)
+- Accounts on the Money page → `--acct-cimb`, `--acct-maybank`, `--acct-affin`, `--acct-muamalat`, `--acct-bankislam`, each with its `-text` colour. The one exception to "colour = category" and to "text on fills is always dark": a bank card wears its real brand colour so you know it at a glance. Use these only on Money.
 - Delete → `--danger`. Checked → `--done`.
 - **Main action button is ink** (`--primary-bg` / `--primary-text`), never a category colour.
 - Text and icons on any coloured fill are always `--on-fill` (dark), in both themes.

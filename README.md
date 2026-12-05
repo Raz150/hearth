@@ -96,6 +96,19 @@ The Doa tab is for learning authentic doa by heart, together: each doa has a thr
 
 Each habit is written as "After I <cue>, I'll <action>" with a days-a-week target (no daily streaks, so a missed day is never a failure). Each of us ticks only our own days (`habit_checks`, up to 6 days back); the other can see them and cheer. From two weeks in, a habit asks every two weeks "how automatic does this feel?" (1–5, `habit_ratings`); after eight weeks with two answers of 4 or more, it offers to graduate it to "Habits we've built". The rules live in `lib/habits.ts`.
 
+## Money (Google Sheet)
+
+The Money page (Today → yellow tile) reads the payday plan from the `Debt_Recovery_Plan` Google Sheet and writes the real amounts into its *Actual vs Plan* tab. Nothing about money is stored in Supabase.
+
+1. In the sheet: **Extensions → Apps Script**, paste all of [scripts/finance-sheet.gs](scripts/finance-sheet.gs), save.
+2. **Project Settings → Script properties**: add `TOKEN` = a long random string.
+3. **Deploy → New deployment → Web app**, execute as *Me*, access *Anyone*. The token is the only lock, so keep it secret.
+4. Set `SHEET_SCRIPT_URL` and `SHEET_SCRIPT_TOKEN` in `.env.local` and Vercel.
+
+Each bank card lists what its money pays for, read from the *Bank breakdown* tab. To read a month, the script sets that tab's month picker (B3), so B3 ends up on whichever month the app opened last. Ticks are stored in a *Paid checklist* tab (Month | Item | Ticked on), which the script creates on the first tick.
+
+After editing the script: **Deploy → Manage deployments → ✏️ → New version** (the URL stays the same). Rows are matched by month name (`Dec 2026`) and columns by their header text, so renaming a header or tab in the sheet breaks the page; moving columns doesn't.
+
 ## Testing RLS locally (optional, needs Docker)
 
 `supabase/tests/` has a stand-in for Supabase's `auth` schema plus a script that checks every policy (spouse can see, outsider and logged-out can't). Never run it against the real project.

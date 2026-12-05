@@ -61,6 +61,8 @@ export function NoteWindow({
   onHeart,
   action,
   onAction,
+  altAction,
+  onAltAction,
   children,
 }: {
   title: string;
@@ -71,6 +73,9 @@ export function NoteWindow({
   onHeart?: () => void;
   action?: string;
   onAction?: () => void;
+  /** A quieter second button, left of the main one. */
+  altAction?: string;
+  onAltAction?: () => void;
   children?: ReactNode;
 }) {
   const [pops, setPops] = useState(0);
@@ -101,11 +106,18 @@ export function NoteWindow({
         {!children && (meta || action) && (
           <div className="flex items-center justify-between gap-3">
             <span className={META}>{meta}</span>
-            {action && (
-              <button type="button" onClick={onAction} className={cx("h-[34px] shrink-0 rounded-full border-2 border-edge-on-fill bg-chores px-4 text-[13px] font-bold text-on-fill", HIT_44)}>
-                {action}
-              </button>
-            )}
+            <div className="flex shrink-0 gap-2">
+              {altAction && (
+                <button type="button" onClick={onAltAction} className={cx("h-[34px] rounded-full border-2 border-edge-on-fill bg-surface px-4 text-[13px] font-bold text-fg", HIT_44)}>
+                  {altAction}
+                </button>
+              )}
+              {action && (
+                <button type="button" onClick={onAction} className={cx("h-[34px] rounded-full border-2 border-edge-on-fill bg-chores px-4 text-[13px] font-bold text-on-fill", HIT_44)}>
+                  {action}
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { klToday, timeSpan, yearsOn } from "@/lib/date";
+import { daysToPayday } from "@/lib/money";
 import { counted, itemList } from "@/lib/push";
 import { authorized, leftToday, sendTo } from "@/lib/push-server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,6 +9,7 @@ export async function GET(req: Request) {
   if (!authorized(req, process.env.CRON_SECRET)) return new Response(null, { status: 401 });
   const sb = createAdminClient();
   const today = klToday();
+  const payday = daysToPayday(today) === 0;
   // Quiet hours that just ended: 23:00 yesterday → 07:00 today, KL (+08:00, no DST).
   const from = new Date(Date.parse(`${today}T00:00:00+08:00`) - 3_600_000).toISOString();
   const until = `${today}T07:00:00+08:00`;
@@ -43,6 +45,7 @@ export async function GET(req: Request) {
       thanks?.count ? "sent you thanks 💛" : "",
     ].filter(Boolean);
     const lines = [
+      payday && "💸 Payday: time for the transfers",
       due && `Today: ${due}`,
       shift.data && `${shift.data.label} ${timeSpan(shift.data.starts.slice(0, 5), shift.data.ends.slice(0, 5))}`,
       plans.length ? `📅 ${plans.slice(0, 2).join(", ")}` : "",
@@ -50,7 +53,7 @@ export async function GET(req: Request) {
     ].filter(Boolean);
     if (!lines.length) continue; // a free day with nothing new: no ping
 
-    await sendTo(sb, [me.user_id], { title: "Good morning ☀️", body: lines.join(" · "), url: "/", tag: "digest", badge: await leftToday(sb, h) });
+    await sendTo(sb, [me.user_id], { title: "Good morning ☀️", body: lines.join(" · "), url: payday ? "/money" : "/", tag: "digest", badge: await leftToday(sb, h) });
     sent++;
   }
   return Response.json({ sent });

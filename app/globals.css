@@ -51,6 +51,16 @@
   --color-done: var(--done);
   --color-person-h: var(--person-h);
   --color-person-w: var(--person-w);
+  --color-acct-cimb: var(--acct-cimb);
+  --color-acct-cimb-fg: var(--acct-cimb-text);
+  --color-acct-maybank: var(--acct-maybank);
+  --color-acct-maybank-fg: var(--acct-maybank-text);
+  --color-acct-affin: var(--acct-affin);
+  --color-acct-affin-fg: var(--acct-affin-text);
+  --color-acct-muamalat: var(--acct-muamalat);
+  --color-acct-muamalat-fg: var(--acct-muamalat-text);
+  --color-acct-bankislam: var(--acct-bankislam);
+  --color-acct-bankislam-fg: var(--acct-bankislam-text);
   --color-error-bg: var(--error-bg);
   --color-error-text: var(--error-text);
   --color-primary: var(--primary-bg);

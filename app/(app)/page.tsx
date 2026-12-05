@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, CalendarDays, Flag, Moon, Plane, ShoppingCart, Sparkles, Star } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, Flag, Moon, Plane, ShoppingCart, Sparkles, Star, Wallet } from "lucide-react";
 import { StatTile, cardClass } from "@/components/kit/card";
 import { ListCard, ListRow, Timeline } from "@/components/kit/list";
 import { WeekStrip, type DayMarks } from "@/components/kit/nav";
@@ -11,6 +11,7 @@ import { Typewriter } from "@/components/typewriter";
 import { Confetti, Faces, Page, PageHeader, Quiet, Section } from "@/components/ui";
 import { isFor, sentence } from "@/lib/habits";
 import { addDays, formatDay, formatTime, klToday, nextStart, relativeDue, timeSpan, yearsOn, yearsSince } from "@/lib/date";
+import { daysToPayday } from "@/lib/money";
 import { klTime, useStore, type LogEntry } from "@/lib/store";
 
 /** Colour = meaning: each kind of log line wears its category. */
@@ -26,6 +27,7 @@ export default function Today() {
   const choresDone = chores.filter((c) => c.lastOn === today).length;
   const left = todosLeft + chores.length - choresDone;
   const toBuy = s.shopping.filter((x) => x.onList && !x.gotBy).length;
+  const payday = daysToPayday(today);
   // My active habits. Not counted in "things for today": a weekly target has spare days, so a habit is never "due".
   const habits = s.habits.filter((h) => !h.graduatedOn && isFor(h, s.me));
   const log = s.log.filter((l) => klToday(new Date(l.at)) === today);
@@ -156,10 +158,11 @@ export default function Today() {
 
       <StickyNote />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         {/* To-dos already have their card below; shopping has no other place on this screen. */}
         <StatTile tone="shopping" icon={<ShoppingCart strokeWidth={2} />} value={toBuy} label="to buy" href="/shopping" />
         <StatTile tone="chores" icon={<Sparkles strokeWidth={2} />} value={`${choresDone}/${chores.length}`} label="chores" href="/chores" />
+        <StatTile tone="money" icon={<Wallet strokeWidth={2} />} value={payday === 0 ? "Today" : `${payday} ${payday === 1 ? "day" : "days"}`} label={payday === 0 ? "is payday" : "to payday"} href="/money" />
       </div>
 
       <WeekStrip
