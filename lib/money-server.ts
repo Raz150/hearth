@@ -1,4 +1,5 @@
 import "server-only";
+import type { RatePoint } from "./money";
 
 // Talks to the Apps Script web app inside the sheet (scripts/finance-sheet.gs). The token stays on the server.
 
@@ -51,11 +52,20 @@ async function post(body: Record<string, unknown>): Promise<string | null> {
 
 /** Today's AUD→MYR (European Central Bank reference rate via Frankfurter: free, no key, weekdays). null if unreachable. */
 export async function audRate(): Promise<number | null> {
+  return (await audRates()).at(-1)?.rate ?? null;
+}
+
+/** AUD→MYR, one ECB rate per working day for the last ~3 months, oldest first. Empty if Frankfurter is down. */
+export async function audRates(): Promise<RatePoint[]> {
+  const from = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
   try {
-    const res = await fetch("https://api.frankfurter.dev/v1/latest?base=AUD&symbols=MYR", { next: { revalidate: 3600 } });
-    const rate = Number((await res.json())?.rates?.MYR);
-    return rate > 0 ? rate : null;
+    const res = await fetch(`https://api.frankfurter.dev/v1/${from}..?base=AUD&symbols=MYR`, { next: { revalidate: 3600 } });
+    const rates: Record<string, { MYR?: number }> = (await res.json())?.rates ?? {};
+    return Object.entries(rates)
+      .map(([date, r]) => ({ date, rate: Number(r.MYR) }))
+      .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.date) && p.rate > 0)
+      .sort((a, b) => a.date.localeCompare(b.date));
   } catch {
-    return null;
+    return [];
   }
 }

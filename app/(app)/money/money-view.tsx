@@ -47,6 +47,7 @@ import {
   type Commitment,
 } from "@/lib/money";
 import type { MonthData } from "@/lib/money-server";
+import type { RatePoint } from "@/lib/money";
 import { useStore } from "@/lib/store";
 import { DebtChart } from "./debt-chart";
 import { DebtFree, RateLine } from "./progress";
@@ -419,14 +420,14 @@ export function MoneyView({
   month,
   today,
   data,
-  rate,
+  rates,
   view,
 }: {
   ym: string;
   month: string;
   today: string;
   data: MonthData | { error: string };
-  rate: number | null;
+  rates: RatePoint[];
   view: View;
 }) {
   const s = useStore();
@@ -858,9 +859,9 @@ export function MoneyView({
             onAddBalances={() => pick("payday")}
           />
           <DebtChart points={points} current={month} />
-          {rate && (
+          {rates.length > 1 && (
             <RateLine
-              rate={rate}
+              rates={rates}
               plan={Number(data.inputs?.[PLAN_RATE])}
               breaks={breaks}
             />

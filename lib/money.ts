@@ -90,6 +90,9 @@ export const ringgit = (n: number) => n.toLocaleString("en-MY", { minimumFractio
 
 export type DebtPoint = { month: string; plan: number; actual: number | null };
 
+/** One ECB AUD→MYR rate; date is YYYY-MM-DD. */
+export type RatePoint = { date: string; rate: number };
+
 /** Actual vs Plan table (header row first) → card debt per month: Affin revolving + Maybank (incl. balance transfer).
  *  Actual only counts once both balances are typed in. Stops at the first month the plan reaches zero. */
 export function debtSeries(table: readonly string[][]): DebtPoint[] {
