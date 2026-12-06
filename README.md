@@ -96,6 +96,14 @@ The Doa tab is for learning authentic doa by heart, together: each doa has a thr
 
 Each habit is written as "After I <cue>, I'll <action>" with a days-a-week target (no daily streaks, so a missed day is never a failure). Each of us ticks only our own days (`habit_checks`, up to 6 days back); the other can see them and cheer. From two weeks in, a habit asks every two weeks "how automatic does this feel?" (1–5, `habit_ratings`); after eight weeks with two answers of 4 or more, it offers to graduate it to "Habits we've built". The rules live in `lib/habits.ts`.
 
+Parking (`/parking`, linked from Home) logs what each of us pays to park, and whether it went on the Maybank card or TNG. Pick how you paid, then tap one of your usual amounts. Entries are for today, and each of us can delete only our own (`parking` table). Banks and TNG have no feed we can read, so logging is by hand.
+
+An iOS Shortcut can also log parking through `POST /api/parking`, with `Authorization: Bearer <token>` and a JSON body:
+- `{"amount": "RM3.00", "merchant": "SMART PARKING"}` comes from a Wallet "When I tap my card" automation. It's logged as Maybank only if the merchant looks like parking (`isParkingMerchant` in `lib/parking.ts`); any other tap is ignored.
+- `{"amount": "3", "method": "tng"}` is typed in by hand.
+
+Tokens live in `PARKING_TOKENS` (see `.env.example`), one per person, so the route knows who paid.
+
 ## Money (Google Sheet)
 
 The Money page (Today → yellow tile) reads the payday plan from the `Debt_Recovery_Plan` Google Sheet and writes the real amounts into its *Actual vs Plan* tab. Nothing about money is stored in Supabase.

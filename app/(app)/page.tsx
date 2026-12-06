@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, CalendarDays, Flag, Moon, Plane, ShoppingCart, Sparkles, Star, Wallet } from "lucide-react";
+import Link from "next/link";
+import { BriefcaseBusiness, CalendarDays, CircleParking, Flag, Moon, Plane, ShoppingCart, Sparkles, Star, Wallet } from "lucide-react";
+import { buttonClass } from "@/components/kit/button";
 import { StatTile, cardClass } from "@/components/kit/card";
 import { ListCard, ListRow, Timeline } from "@/components/kit/list";
 import { WeekStrip, type DayMarks } from "@/components/kit/nav";
-import { FILL, type Tone } from "@/components/kit/shared";
+import { FILL, cx, type Tone } from "@/components/kit/shared";
 import { StickyNote } from "@/components/note";
 import { Typewriter } from "@/components/typewriter";
 import { Confetti, Faces, Page, PageHeader, Quiet, Section } from "@/components/ui";
 import { isFor, sentence } from "@/lib/habits";
 import { addDays, formatDay, formatTime, klToday, nextStart, relativeDue, timeSpan, yearsOn, yearsSince } from "@/lib/date";
 import { daysToPayday } from "@/lib/money";
+import { rm, total } from "@/lib/parking";
 import { klTime, useStore, type LogEntry } from "@/lib/store";
 
 /** Colour = meaning: each kind of log line wears its category. */
@@ -164,6 +167,13 @@ export default function Today() {
         <StatTile tone="chores" icon={<Sparkles strokeWidth={2} />} value={`${choresDone}/${chores.length}`} label="chores" href="/chores" />
         <StatTile tone="money" icon={<Wallet strokeWidth={2} />} value={payday === 0 ? "Today" : `${payday} ${payday === 1 ? "day" : "days"}`} label={payday === 0 ? "is payday" : "to payday"} href="/money" />
       </div>
+      {/* Logged on the way to work, so it's one tap from opening the app. */}
+      <Link href="/parking" className={cx(buttonClass({ variant: "secondary" }), "w-full justify-between")}>
+        <span className="flex items-center gap-2">
+          <CircleParking aria-hidden className="size-5" strokeWidth={2.2} /> Log parking
+        </span>
+        <span className="text-sm font-semibold text-muted tabular-nums">{rm(total(s.parking.filter((p) => p.day.startsWith(today.slice(0, 7)))))} this month</span>
+      </Link>
 
       <WeekStrip
         days={days}

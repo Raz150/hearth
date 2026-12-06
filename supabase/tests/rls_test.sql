@@ -90,6 +90,13 @@ select pg_temp.expect_fail($$insert into public.habit_checks (habit_id, day) val
 select pg_temp.expect_fail($$insert into public.habit_checks (habit_id, member, day) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a2', (now() at time zone 'Asia/Kuala_Lumpur')::date - 1)$$, 'cannot tick as spouse');
 select pg_temp.expect_fail($$insert into public.habit_ratings (habit_id, score, day) values ('00000000-0000-0000-0000-0000000000f2', 3, (now() at time zone 'Asia/Kuala_Lumpur')::date - 1)$$, 'rating another day rejected');
 select pg_temp.expect_fail($$insert into public.habit_ratings (habit_id, score) values ('00000000-0000-0000-0000-0000000000f2', 6)$$, 'rating 6 rejected');
+insert into public.parking (amount, method) values (3.50, 'tng');
+insert into public.parking (amount, method, day) values (4, 'maybank', (now() at time zone 'Asia/Kuala_Lumpur')::date - 30);
+select pg_temp.expect_fail($$insert into public.parking (amount, method) values (0, 'tng')$$, 'parking RM0 rejected');
+select pg_temp.expect_fail($$insert into public.parking (amount, method) values (3, 'cash')$$, 'unknown parking method rejected');
+select pg_temp.expect_fail($$insert into public.parking (amount, method, day) values (3, 'tng', (now() at time zone 'Asia/Kuala_Lumpur')::date + 1)$$, 'parking tomorrow rejected');
+select pg_temp.expect_fail($$insert into public.parking (amount, method, day) values (3, 'tng', (now() at time zone 'Asia/Kuala_Lumpur')::date - 31)$$, 'parking 31 days back rejected');
+select pg_temp.expect_fail($$insert into public.parking (amount, method, member) values (3, 'tng', '00000000-0000-0000-0000-0000000000a2')$$, 'cannot log parking as spouse');
 reset role;
 
 -- ── as a2 (spouse): sees everything a1 made ──
@@ -114,6 +121,10 @@ delete from public.doa_progress;
 select pg_temp.expect((select status from public.doa_progress where user_id = '00000000-0000-0000-0000-0000000000a1') = 'learning', 'a2 cannot change or clear a1''s doa progress');
 insert into public.doa_progress (doa_id, status) values ('hm101', 'memorised');
 select pg_temp.expect((select count(*) from public.doa_progress) = 2, 'a2 can mark own doa progress');
+select pg_temp.expect((select count(*) from public.parking) = 2, 'a2 sees a1''s parking');
+delete from public.parking;
+update public.parking set amount = 1;
+select pg_temp.expect((select count(*) from public.parking where amount = 1) = 0 and (select count(*) from public.parking) = 2, 'a2 cannot delete or edit a1''s parking');
 select pg_temp.expect((select count(*) from public.habits) = 2 and (select count(*) from public.habit_checks) = 2 and (select count(*) from public.habit_ratings) = 1, 'a2 sees habits, ticks and ratings');
 insert into public.habit_checks (habit_id) values ('00000000-0000-0000-0000-0000000000f1');
 select pg_temp.expect_fail($$insert into public.habit_checks (habit_id) values ('00000000-0000-0000-0000-0000000000f2')$$, 'a2 cannot tick a1''s own habit');
@@ -142,6 +153,8 @@ select pg_temp.expect_fail($$insert into public.doa_progress (doa_id, status, ho
 update public.doa_progress set status = 'memorised';
 update public.todos set title = 'pwned';
 select pg_temp.expect((select count(*) from public.shopping_items) = 0, 'b1 sees none of A''s shopping');
+select pg_temp.expect((select count(*) from public.parking) = 0, 'b1 sees none of A''s parking');
+select pg_temp.expect_fail($$insert into public.parking (amount, method, household_id) values (3, 'tng', '00000000-0000-0000-0000-00000000000a')$$, 'b1 cannot log parking into A');
 update public.shopping_items set on_list = true, got_by = auth.uid();
 select pg_temp.expect(public.finish_shopping() = 0, 'b1 cannot finish A''s shopping');
 update public.chores set title = 'pwned';
@@ -162,6 +175,8 @@ update public.doa_progress set status = 'memorised' where user_id = auth.uid();
 select pg_temp.expect((select status from public.doa_progress where user_id = '00000000-0000-0000-0000-0000000000a1') = 'memorised', 'a1 can mark own doa memorised');
 delete from public.doa_progress;
 select pg_temp.expect((select count(*) from public.doa_progress) = 1, 'a1 clears only own doa progress');
+delete from public.parking where method = 'tng';
+select pg_temp.expect((select count(*) from public.parking) = 1, 'a1 can delete own parking');
 select pg_temp.expect((select not on_list and got_by is null from public.shopping_items), 'b1 update had no effect on shopping');
 reset role;
 
@@ -172,9 +187,10 @@ select pg_temp.expect_fail($$select * from public.members$$, 'anon cannot read m
 select pg_temp.expect_fail($$select private.my_household_id()$$, 'anon cannot call helper');
 select pg_temp.expect_fail($$select public.finish_shopping()$$, 'anon cannot finish shopping');
 select pg_temp.expect_fail($$select * from public.habits$$, 'anon cannot read habits');
+select pg_temp.expect_fail($$select * from public.parking$$, 'anon cannot read parking');
 reset role;
 
-select pg_temp.expect((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 13, 'realtime publishes 13 tables');
+select pg_temp.expect((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 14, 'realtime publishes 14 tables');
 select pg_temp.expect((select bool_and(rowsecurity) from pg_tables where schemaname = 'public'), 'RLS on every public table');
 delete from public.todos where title = 'Groceries';
 select pg_temp.expect((select count(*) from public.todo_steps) = 0, 'deleting a todo deletes its steps');

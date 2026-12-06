@@ -4,12 +4,14 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { saveMe } from "@/app/(app)/settings/actions";
 import { addDays, klToday, weekStart } from "./date";
 import { doneIn, isFor, type Habit, type HabitRating } from "./habits";
-import { loadChores, loadDoa, loadHabits, loadLog, loadMembers, loadNote, loadPlans, loadShifts, loadShopping, loadTodos, type Chore, type DoaProgress, type Item, type LogEntry, type Member, type Note, type Plan, type Shift, type Step, type Todo } from "./queries";
+import { loadChores, loadDoa, loadHabits, loadLog, loadMembers, loadNote, loadParking, loadPlans, loadShifts, loadShopping, loadTodos, type Chore, type DoaProgress, type Item, type LogEntry, type Member, type Note, type Plan, type Shift, type Step, type Todo } from "./queries";
+import { parseAmount, type Parking, type ParkingMethod } from "./parking";
 import { guessAisle, parseItem } from "./shopping";
 import { createClient } from "./supabase/client";
 
 export { INKS, inkText } from "./inks";
 export type { Habit } from "./habits";
+export type { Parking, ParkingMethod } from "./parking";
 export type { Chore, DoaProgress, Item, LogEntry, Member, Note, Plan, Shift, Step, Todo } from "./queries";
 /** The editable parts of a shopping item. */
 export type ItemMeta = Pick<Item, "name" | "qty" | "aisle">;
@@ -20,7 +22,7 @@ export type ChoreMeta = Pick<Chore, "title" | "everyDays" | "owner" | "nextDue">
 /** The editable parts of a habit ("After I <cue>, I will <action>", <perWeek> days a week). */
 export type HabitMeta = Pick<Habit, "cue" | "action" | "perWeek">;
 
-export type Shared = { members: Member[]; todos: Todo[]; chores: Chore[]; note: Note | null; log: LogEntry[]; doa: DoaProgress[]; shifts: Shift[]; plans: Plan[]; shopping: Item[]; habits: Habit[] };
+export type Shared = { members: Member[]; todos: Todo[]; chores: Chore[]; note: Note | null; log: LogEntry[]; doa: DoaProgress[]; shifts: Shift[]; plans: Plan[]; shopping: Item[]; habits: Habit[]; parking: Parking[] };
 
 /** The toast: an undoable action, or an error (no undo). */
 type Flash = { id: number; label: string; undo?: () => void; error?: boolean };
@@ -85,13 +87,17 @@ type Store = Shared & {
     cheer: (id: string, who: string) => void;
     cheered: (id: string, who: string) => boolean;
     /** Saves my own name/ink. Returns an error message or null. */
+    /** Log my parking for today ("3.50"); false if the amount isn't valid. */
+    addParking: (amount: string, method: ParkingMethod) => boolean;
+    /** Delete my own entry (with undo). */
+    removeParking: (id: string) => void;
     updateMe: (patch: Partial<Omit<Member, "id">>) => Promise<string | null>;
   };
 
 const Ctx = createContext<Store | null>(null);
-const LOADERS = { members: loadMembers, todos: loadTodos, chores: loadChores, note: loadNote, log: loadLog, doa: loadDoa, shifts: loadShifts, plans: loadPlans, shopping: loadShopping, habits: loadHabits } as const;
+const LOADERS = { members: loadMembers, todos: loadTodos, chores: loadChores, note: loadNote, log: loadLog, doa: loadDoa, shifts: loadShifts, plans: loadPlans, shopping: loadShopping, habits: loadHabits, parking: loadParking } as const;
 const TABLES: Record<string, keyof typeof LOADERS> = {
-  members: "members", todos: "todos", todo_steps: "todos", chores: "chores", notes: "note", activity: "log", doa_progress: "doa", shifts: "shifts", events: "plans", shopping_items: "shopping", habits: "habits", habit_checks: "habits", habit_ratings: "habits",
+  members: "members", todos: "todos", todo_steps: "todos", chores: "chores", notes: "note", activity: "log", doa_progress: "doa", shifts: "shifts", events: "plans", shopping_items: "shopping", habits: "habits", habit_checks: "habits", habit_ratings: "habits", parking: "parking",
 };
 
 export function HouseholdProvider({ children, initial, me, household }: { children: ReactNode; initial: Shared; me: string; household: string }) {
@@ -172,6 +178,8 @@ export function HouseholdProvider({ children, initial, me, household }: { childr
     const h = data.habits.find((x) => x.id === id);
     return !!h && data.log.some((l) => l.kind === "habit" && l.by === me && l.text === cheerText(h, who) && klToday(new Date(l.at)) === klToday());
   };
+  const setParking = (fn: (p: Parking[]) => Parking[]) => setData((d) => ({ ...d, parking: fn(d.parking) }));
+  const parkingRow = (p: Parking) => ({ id: p.id, member: p.by, day: p.day, amount: p.amount, method: p.method, created_at: p.at });
   const flashError = () => setUndo({ id: Date.now(), label: "Couldn't save. Check your connection.", error: true });
 
   /** Run DB writes; if any fails, put the screen back and say so. */
@@ -667,6 +675,41 @@ export function HouseholdProvider({ children, initial, me, household }: { childr
       if (!h || who === me || cheered(id, who)) return;
       const log = logLine("habit", cheerText(h, who));
       write(() => setLog((l) => l.filter((x) => x.id !== log.entry.id)), log.query);
+    },
+
+    addParking: (raw, method) => {
+      const amount = parseAmount(raw);
+      if (amount === null) return false;
+      const p: Parking = { id: crypto.randomUUID(), by: me, day: klToday(), amount, method, at: new Date().toISOString() };
+      const without = () => setParking((l) => l.filter((x) => x.id !== p.id));
+      setParking((l) => [p, ...l]);
+      write(without, sb.from("parking").insert(parkingRow(p)));
+      setUndo({
+        id: Date.now(),
+        label: `Logged RM${amount.toFixed(2)} ${method === "tng" ? "TNG" : "Maybank"}`,
+        undo: () => {
+          without();
+          write(() => setParking((l) => [p, ...l]), sb.from("parking").delete().eq("id", p.id));
+        },
+      });
+      return true;
+    },
+
+    removeParking: (id) => {
+      const p = data.parking.find((x) => x.id === id);
+      if (!p || p.by !== me) return;
+      const putBack = () => setParking((l) => [...l, p].sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at)));
+      const without = () => setParking((l) => l.filter((x) => x.id !== id));
+      without();
+      write(putBack, sb.from("parking").delete().eq("id", id));
+      setUndo({
+        id: Date.now(),
+        label: "Deleted",
+        undo: () => {
+          putBack();
+          write(without, sb.from("parking").insert(parkingRow(p)));
+        },
+      });
     },
 
     updateMe: async (patch) => {

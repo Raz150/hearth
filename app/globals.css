@@ -61,6 +61,8 @@
   --color-acct-muamalat-fg: var(--acct-muamalat-text);
   --color-acct-bankislam: var(--acct-bankislam);
   --color-acct-bankislam-fg: var(--acct-bankislam-text);
+  --color-acct-tng: var(--acct-tng);
+  --color-acct-tng-fg: var(--acct-tng-text);
   --color-logo-plate: var(--logo-plate);
   --color-error-bg: var(--error-bg);
   --color-error-text: var(--error-text);

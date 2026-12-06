@@ -1,6 +1,7 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { addDays, klToday, weekStart } from "./date";
 import type { Habit } from "./habits";
+import type { Parking } from "./parking";
 import type { Aisle } from "./shopping";
 
 export type Member = { id: string; name: string; ink: string };
@@ -145,6 +146,14 @@ export async function loadShopping(sb: SupabaseClient): Promise<Item[]> {
 }
 
 /** Every habit, with ticks from the last 8 full weeks (enough for "good weeks") and all automaticity answers. */
+export async function loadParking(sb: SupabaseClient): Promise<Parking[]> {
+  // This month and last, enough for the page's totals and the usual-amount chips.
+  const since = `${addDays(`${klToday().slice(0, 7)}-01`, -1).slice(0, 7)}-01`;
+  const { data, error } = await sb.from("parking").select("id, member, day, amount, method, created_at").gte("day", since).order("day", { ascending: false }).order("created_at", { ascending: false });
+  if (error) fail("parking", error);
+  return data.map((r) => ({ id: r.id, by: r.member, day: r.day, amount: Number(r.amount), method: r.method, at: r.created_at }));
+}
+
 export async function loadHabits(sb: SupabaseClient): Promise<Habit[]> {
   const since = addDays(weekStart(klToday()), -56);
   const { data, error } = await sb

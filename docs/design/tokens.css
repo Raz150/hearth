@@ -47,6 +47,7 @@
   --acct-affin: #0864B0;     --acct-affin-text: #FFFFFF;
   --acct-muamalat: #5B2C83;  --acct-muamalat-text: #FFFFFF;
   --acct-bankislam: #A51D36; --acct-bankislam-text: #FFFFFF;
+  --acct-tng: #005ABB;       --acct-tng-text: #FFFFFF;   /* Touch 'n Go blue, for parking paid by TNG */
   --logo-plate: #FFFFFF;     /* bank logos sit on white in both themes, as they're printed */
 
   --error-bg: #FFF1EE;  --error-text: #A92F1F;
