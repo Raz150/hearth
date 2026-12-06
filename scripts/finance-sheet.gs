@@ -25,6 +25,8 @@ function doGet(e) {
       summary: tab('Payoff').getRange('A3').getDisplayValue(),
       breakdown: readBreakdown(month),
       checks: readChecks(month),
+      history: readTable('Actual vs Plan'),
+      inputs: readInputs(['AUD/MYR mid-market rate', 'AUD/MYR rate at which planning income breaks']),
     };
   });
 }
@@ -100,6 +102,18 @@ function setCheck(month, item, done) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Every month of a tab from the header row down (display values), for the debt chart.
+function readTable(name) {
+  const sheet = tab(name);
+  return sheet.getRange(HEADER_ROW, 1, sheet.getLastRow() - HEADER_ROW + 1, sheet.getLastColumn()).getDisplayValues().filter(([m], i) => i === 0 || m);
+}
+
+// Inputs is label (A) → value (B); look values up by label so moving rows is safe.
+function readInputs(labels) {
+  const rows = tab('Inputs').getRange('A:B').getDisplayValues();
+  return Object.fromEntries(labels.map((l) => [l, (rows.find(([a]) => a === l) || [])[1] || '']));
 }
 
 function readRow(name, month) {

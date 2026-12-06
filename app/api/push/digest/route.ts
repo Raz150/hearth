@@ -1,5 +1,6 @@
 import { klToday, timeSpan, yearsOn } from "@/lib/date";
-import { daysToPayday } from "@/lib/money";
+import { BREAKS, daysToPayday, paydayMonth, rateStatus, sheetMonth } from "@/lib/money";
+import { audRate, readMonth } from "@/lib/money-server";
 import { counted, itemList } from "@/lib/push";
 import { authorized, leftToday, sendTo } from "@/lib/push-server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,6 +11,17 @@ export async function GET(req: Request) {
   const sb = createAdminClient();
   const today = klToday();
   const payday = daysToPayday(today) === 0;
+  const day = Number(today.slice(8, 10));
+  // Statement days (Maybank closes on the 8th, Affin on the 14th): the balance feeds Actual vs Plan's status.
+  const statement = day === 8 ? "Maybank" : day === 14 ? "Affin" : null;
+  // The week before payday, warn if the AUD is near the rate where the pay stops covering the plan (Inputs).
+  let fx = "";
+  if (day >= 25 && day <= 28) {
+    const [rate, sheet] = await Promise.all([audRate(), readMonth(sheetMonth(paydayMonth(today)))]);
+    const breaks = "error" in sheet ? NaN : Number(sheet.inputs?.[BREAKS]);
+    const status = rate ? rateStatus(rate, breaks) : "ok";
+    if (status !== "ok") fx = `⚠️ AUD is ${rate!.toFixed(3)}, the plan ${status === "below" ? "is short" : "breaks"} below ${breaks}`;
+  }
   // Quiet hours that just ended: 23:00 yesterday → 07:00 today, KL (+08:00, no DST).
   const from = new Date(Date.parse(`${today}T00:00:00+08:00`) - 3_600_000).toISOString();
   const until = `${today}T07:00:00+08:00`;
@@ -46,6 +58,8 @@ export async function GET(req: Request) {
     ].filter(Boolean);
     const lines = [
       payday && "💸 Payday: time for the transfers",
+      statement && `🧾 ${statement} statement is out: add the balance`,
+      fx,
       due && `Today: ${due}`,
       shift.data && `${shift.data.label} ${timeSpan(shift.data.starts.slice(0, 5), shift.data.ends.slice(0, 5))}`,
       plans.length ? `📅 ${plans.slice(0, 2).join(", ")}` : "",
@@ -53,7 +67,7 @@ export async function GET(req: Request) {
     ].filter(Boolean);
     if (!lines.length) continue; // a free day with nothing new: no ping
 
-    await sendTo(sb, [me.user_id], { title: "Good morning ☀️", body: lines.join(" · "), url: payday ? "/money" : "/", tag: "digest", badge: await leftToday(sb, h) });
+    await sendTo(sb, [me.user_id], { title: "Good morning ☀️", body: lines.join(" · "), url: payday || statement ? "/money" : fx ? "/money?v=progress" : "/", tag: "digest", badge: await leftToday(sb, h) });
     sent++;
   }
   return Response.json({ sent });

@@ -3,7 +3,7 @@ import "server-only";
 // Talks to the Apps Script web app inside the sheet (scripts/finance-sheet.gs). The token stays on the server.
 
 export type SheetRow = Record<string, string>;
-export type MonthData = { transfers: SheetRow; actual: SheetRow; summary: string; breakdown: string[][]; checks: string[] };
+export type MonthData = { transfers: SheetRow; actual: SheetRow; summary: string; breakdown: string[][]; checks: string[]; history?: string[][]; inputs?: SheetRow };
 
 function config() {
   const url = process.env.SHEET_SCRIPT_URL;
@@ -46,5 +46,16 @@ async function post(body: Record<string, unknown>): Promise<string | null> {
     return out.error ? `The sheet said: ${out.error}` : null;
   } catch {
     return "Couldn't reach the sheet. Try again.";
+  }
+}
+
+/** Today's AUD→MYR (European Central Bank reference rate via Frankfurter: free, no key, weekdays). null if unreachable. */
+export async function audRate(): Promise<number | null> {
+  try {
+    const res = await fetch("https://api.frankfurter.dev/v1/latest?base=AUD&symbols=MYR", { next: { revalidate: 3600 } });
+    const rate = Number((await res.json())?.rates?.MYR);
+    return rate > 0 ? rate : null;
+  } catch {
+    return null;
   }
 }

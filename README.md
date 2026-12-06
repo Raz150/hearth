@@ -107,6 +107,8 @@ The Money page (Today → yellow tile) reads the payday plan from the `Debt_Reco
 
 Each bank card lists what its money pays for, read from the *Bank breakdown* tab. To read a month, the script sets that tab's month picker (B3), so B3 ends up on whichever month the app opened last. Ticks are stored in a *Paid checklist* tab (Month | Item | Ticked on), which the script creates on the first tick.
 
+The page also shows a card-debt chart (plan vs actual balances from *Actual vs Plan*), today's AUD/MYR from Frankfurter (ECB rates, free, no key) against the Inputs break rate, and her shared bills from the *WIFE* block at the bottom of Bank breakdown. The morning push adds the statement days (Maybank 8th, Affin 14th) and, from the 25th to the 28th, a warning when the AUD is within 1.5% of the break rate.
+
 After editing the script: **Deploy → Manage deployments → ✏️ → New version** (the URL stays the same). Rows are matched by month name (`Dec 2026`) and columns by their header text, so renaming a header or tab in the sheet breaks the page; moving columns doesn't.
 
 ## Testing RLS locally (optional, needs Docker)

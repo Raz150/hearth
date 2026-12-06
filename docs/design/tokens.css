@@ -43,10 +43,11 @@
   /* accounts: Money page only. Each bank's card wears its own brand colour, the same in both themes,
      with the text colour that brand needs (CIMB red is a touch deeper than the logo so white text passes 4.5:1). */
   --acct-cimb: #DA1A22;      --acct-cimb-text: #FFFFFF;
-  --acct-maybank: #FFC72C;   --acct-maybank-text: #1A1A1A;
-  --acct-affin: #13317A;     --acct-affin-text: #FFFFFF;
+  --acct-maybank: #FFC800;   --acct-maybank-text: #1A1A1A;
+  --acct-affin: #0864B0;     --acct-affin-text: #FFFFFF;
   --acct-muamalat: #5B2C83;  --acct-muamalat-text: #FFFFFF;
   --acct-bankislam: #A51D36; --acct-bankislam-text: #FFFFFF;
+  --logo-plate: #FFFFFF;     /* bank logos sit on white in both themes, as they're printed */
 
   --error-bg: #FFF1EE;  --error-text: #A92F1F;
   --focus: #3F6FAD;
