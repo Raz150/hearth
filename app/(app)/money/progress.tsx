@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { ListCard } from "@/components/kit/list";
 import { StatusPill } from "@/components/kit/selection";
-import { META, cx } from "@/components/kit/shared";
+import { cx } from "@/components/kit/shared";
 import { rateStatus, ringgit, type DebtPoint } from "@/lib/money";
 
 /** The Progress hero: when card debt is gone, as a stamp card. One stamp per month of the plan;
@@ -128,7 +128,8 @@ export function DebtFree({
   );
 }
 
-/** Today's AUD/MYR on a number line with the two numbers the plan cares about: the rate it assumes and the rate where it breaks. */
+/** Today's AUD/MYR against the two rates the plan cares about. Plain rows on purpose:
+ *  a dot on a line read as a slider you could drag. */
 export function RateLine({
   rate,
   plan,
@@ -139,13 +140,22 @@ export function RateLine({
   breaks: number;
 }) {
   const fx = rateStatus(rate, breaks);
-  const known = breaks > 0;
-  const lo0 = known ? Math.min(rate, breaks) : rate;
-  const hi0 = known ? Math.max(rate, plan || breaks) : rate;
-  const pad = Math.max(0.02, (hi0 - lo0) * 0.3);
-  const [lo, hi] = [lo0 - pad, hi0 + pad];
-  const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
-  const gap = known ? ((rate - breaks) / breaks) * 100 : 0;
+  const room = rate - breaks;
+  const rows: [string, string, boolean?][] = [
+    ...(plan > 0
+      ? [["The plan assumes", plan.toFixed(3)] as [string, string]]
+      : []),
+    ...(breaks > 0
+      ? [
+          ["The plan breaks below", breaks.toFixed(3)] as [string, string],
+          [
+            room >= 0 ? "Room before it breaks" : "Under the line by",
+            `${Math.abs(room).toFixed(3)} (${Math.abs((room / breaks) * 100).toFixed(1)}%)`,
+            fx !== "ok",
+          ] as [string, string, boolean],
+        ]
+      : []),
+  ];
 
   return (
     <ListCard
@@ -159,77 +169,22 @@ export function RateLine({
         )
       }
     >
-      <div className="flex flex-col gap-3 px-3.5 pt-3 pb-4">
-        <p className="flex items-baseline justify-between gap-3">
-          <span className="font-display text-xl font-bold tabular-nums">
-            {rate.toFixed(3)}
+      <p className="px-3.5 pt-3 pb-1 font-display text-2xl font-bold tabular-nums">
+        {rate.toFixed(3)}
+      </p>
+      {rows.map(([label, value, warn]) => (
+        <p
+          key={label}
+          className="flex min-h-11 items-center justify-between gap-3 px-3.5 text-sm"
+        >
+          <span className="font-medium">{label}</span>
+          <span
+            className={cx("font-bold tabular-nums", warn && "text-error-text")}
+          >
+            {value}
           </span>
-          {known && (
-            <span
-              className={cx(
-                "text-xs font-semibold",
-                fx === "ok" ? "text-muted" : "text-error-text",
-              )}
-            >
-              {gap >= 0
-                ? `${gap.toFixed(1)}% above where the plan breaks`
-                : `${(-gap).toFixed(1)}% below where the plan breaks`}
-            </span>
-          )}
         </p>
-
-        {known && (
-          <div aria-hidden className="relative mx-1 h-[72px]">
-            {/* the line, red where the plan breaks */}
-            <div className="absolute inset-x-0 top-[30px] h-3.5 overflow-hidden rounded-full border-2 border-edge-card bg-surface-sunken">
-              <div
-                className="absolute inset-y-0 left-0 bg-danger"
-                style={{ width: at(breaks) }}
-              />
-            </div>
-            <span
-              className="absolute top-[26px] h-[22px] w-0.5 -translate-x-1/2 bg-fg"
-              style={{ left: at(breaks) }}
-            />
-            <span
-              className={cx(
-                META,
-                "absolute top-[52px] -translate-x-full pr-1 whitespace-nowrap",
-              )}
-              style={{ left: at(breaks) }}
-            >
-              Breaks {breaks.toFixed(3)}
-            </span>
-            {plan > 0 && (
-              <>
-                <span
-                  className="absolute top-[26px] h-[22px] w-0.5 -translate-x-1/2 bg-muted"
-                  style={{ left: at(plan) }}
-                />
-                <span
-                  className={cx(
-                    META,
-                    "absolute top-[52px] pl-1 whitespace-nowrap",
-                  )}
-                  style={{ left: at(plan) }}
-                >
-                  Plan {plan.toFixed(3)}
-                </span>
-              </>
-            )}
-            {/* today */}
-            <motion.span
-              initial={{ left: at(plan || breaks) }}
-              animate={{ left: at(rate) }}
-              transition={{ type: "spring", stiffness: 140, damping: 18 }}
-              className="absolute top-0 flex -translate-x-1/2 flex-col items-center"
-            >
-              <span className="text-xs font-bold">Today</span>
-              <span className="mt-0.5 size-[22px] rounded-full border-2 border-edge-on-fill bg-money" />
-            </motion.span>
-          </div>
-        )}
-      </div>
+      ))}
     </ListCard>
   );
 }
